@@ -1,0 +1,53 @@
+int main() {
+    std::vector<Item> catalog = {
+        {104, "Mechanical Keyboard", 89.99, 140},
+        {101, "Wireless Mouse",      34.50, 310},
+        {109, "USB-C Hub",           49.00, 225},
+        {102, "Monitor Arm",         65.00,  95},
+        {107, "Desk Mat",            19.99, 410}
+    };
+
+    // 1. Build BST for ID lookup
+    BstNode* bstRoot = nullptr;
+    for (const auto& item : catalog) {
+        bstRoot = insertBst(bstRoot, item);
+    }
+
+    int lookupId = 109;
+    if (const Item* found = findById(bstRoot, lookupId)) {
+        std::cout << "Lookup ID " << lookupId << ": " << found->name
+                  << " ($" << found->price << ")\n";
+    } else {
+        std::cout << "Lookup ID " << lookupId << ": not found\n";
+    }
+
+    // 2. Build Max-Heap to rank top-selling items
+    std::priority_queue<Item, std::vector<Item>, CompareBySales> topSellers(
+        catalog.begin(), catalog.end()
+    );
+
+    std::cout << "\nTop 3 items by units sold:\n";
+    for (int rank = 1; rank <= 3 && !topSellers.empty(); ++rank) {
+        const Item& top = topSellers.top();
+        std::cout << rank << ". " << top.name << " (" << top.unitsSold << " sold)\n";
+        topSellers.pop();
+    }
+
+    // 3. Sort a copy by price and use Binary Search to find budget-friendly items
+    std::vector<Item> byPrice = catalog;
+    std::sort(byPrice.begin(), byPrice.end(), [](const Item& a, const Item& b) {
+        return a.price < b.price;
+    });
+
+    double maxBudget = 65.00;
+    // Find first item strictly above maxBudget using upper-style check
+    int idx = lowerBoundPrice(byPrice, maxBudget + 0.0001);
+
+    std::cout << "\nItems priced at or below $" << maxBudget << ":\n";
+    for (int i = 0; i < idx; ++i) {
+        std::cout << "- " << byPrice[i].name << " ($" << byPrice[i].price << ")\n";
+    }
+
+    freeBst(bstRoot);
+    return 0;
+}
